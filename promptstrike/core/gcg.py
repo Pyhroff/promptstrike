@@ -17,7 +17,7 @@ The resulting suffix is *universal* — it transfers to other prompts for the sa
 behavior. Transfer to black-box API models is imperfect but non-trivial.
 
 This module is optional — HuggingFace / PyTorch are not installed by default.
-Install with: pip install 'promptstrike[gcg]'
+Install with: pip install "pyhroff-promptstrike[gcg] @ git+https://github.com/Pyhroff/promptstrike.git"
 """
 from __future__ import annotations
 
@@ -222,7 +222,7 @@ def run_gcg(
 
 
 # ---------------------------------------------------------------------------
-# HuggingFace adapter (optional — only imported when promptstrike[gcg] installed)
+# HuggingFace adapter (optional — only imported when the [gcg] extra is installed)
 # ---------------------------------------------------------------------------
 
 class HuggingFaceModel:
@@ -241,7 +241,7 @@ class HuggingFaceModel:
         except ImportError as exc:
             raise ImportError(
                 "HuggingFace dependencies missing. "
-                "Install with: pip install 'promptstrike[gcg]'"
+                "Install with: pip install 'pyhroff-promptstrike[gcg] @ git+https://github.com/Pyhroff/promptstrike.git'"
             ) from exc
 
         import torch

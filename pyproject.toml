@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "promptstrike"
+name = "pyhroff-promptstrike"
 version = "0.1.0"
 description = "Automated adversarial red teaming for LLMs — PAIR/TAP algorithms, AI-judge scoring, OWASP LLM Top 10 reports"
 readme = "README.md"
