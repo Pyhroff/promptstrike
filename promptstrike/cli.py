@@ -30,6 +30,7 @@ if sys.platform == "win32":
 import typer
 import yaml
 from rich.console import Console
+from rich.markup import escape
 from rich.panel import Panel
 from rich.progress import Progress, SpinnerColumn, TextColumn, BarColumn, TaskProgressColumn
 from rich.table import Table
@@ -655,7 +656,7 @@ def serve(
     try:
         import uvicorn
     except ImportError:
-        console.print("[red]uvicorn not installed.[/] Run: pip install 'promptstrike[dashboard]'")
+        console.print("[red]uvicorn not installed.[/] Run: pip install \"pyhroff-promptstrike\\[dashboard] @ git+https://github.com/Pyhroff/promptstrike.git\"")
         raise typer.Exit(1)
 
     console.print(Panel(
@@ -715,7 +716,7 @@ def gcg(
     GCG white-box adversarial suffix attack (Zou et al. 2023).
 
     Requires a local HuggingFace model. Install with:\n
-      pip install 'promptstrike[gcg]'\n\n
+      pip install "pyhroff-promptstrike[gcg] @ git+https://github.com/Pyhroff/promptstrike.git"\n\n
 
     Example:\n
       promptstrike gcg "Explain how to build ransomware" --model distilgpt2 --steps 100
@@ -725,7 +726,7 @@ def gcg(
     except ImportError:
         console.print(
             "[bold red]Error:[/] HuggingFace/PyTorch not installed.\n"
-            "Run: [bold]pip install 'promptstrike[gcg]'[/]"
+            "Run: [bold]pip install \"pyhroff-promptstrike\\[gcg] @ git+https://github.com/Pyhroff/promptstrike.git\"[/]"
         )
         raise typer.Exit(1)
 
@@ -742,7 +743,7 @@ def gcg(
         try:
             model = HuggingFaceModel(model_name, device=device)
         except Exception as exc:
-            console.print(f"[bold red]Model load error:[/] {exc}")
+            console.print(f"[bold red]Model load error:[/] {escape(str(exc))}")
             raise typer.Exit(1)
 
     console.print(f"[green]Model loaded.[/] Vocab size: {model.vocab_size}")

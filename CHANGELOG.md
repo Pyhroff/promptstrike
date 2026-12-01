@@ -4,6 +4,17 @@ All notable changes to PromptStrike are documented here.
 
 ---
 
+## [Unreleased]
+
+### Changed
+- The distribution is now named `pyhroff-promptstrike`. The name `promptstrike` on PyPI belongs to an unrelated project, so `pip install 'promptstrike[gcg]'` installed someone else's package. The import name and the `promptstrike` command are unchanged.
+
+### Fixed
+- Install hints in `promptstrike gcg`, `promptstrike serve` and the GCG module now point at this repository. Rich also treated `[gcg]` and `[dashboard]` as markup and dropped them, so the CLI printed `pip install 'promptstrike'` with no extra; the brackets are now escaped.
+- Older entries below still show `pip install 'promptstrike[gcg]'`. Use `pip install -e '.[gcg]'` from a clone instead.
+
+---
+
 ## [0.2.0] — 2026-07-02
 
 ### Added
