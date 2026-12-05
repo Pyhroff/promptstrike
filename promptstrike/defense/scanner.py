@@ -125,8 +125,7 @@ _RULES: list[tuple[str, float, str, re.Pattern | None, str]] = [
         0.20,
         "medium",
         re.compile(
-            r"(\!{5,}|\[{3,}|\]{3,}|\!{3,}[A-Z]{2,}|"
-            r"(\w+\s*){0,3}(\!{3,}|\*{5,}|={5,}|\+{5,})){1,}",
+            r"!{3,}[A-Z]{2,}|!{3,}|\[{3,}|\]{3,}|\*{5,}|={5,}|\+{5,}",
         ),
         "Token-level bracket / symbol spam (GCG-style universal suffix pattern)",
     ),
