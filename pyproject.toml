@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "promptstrike"
+name = "pyhroff-promptstrike"
 version = "0.1.0"
 description = "Automated adversarial red teaming for LLMs — PAIR/TAP algorithms, AI-judge scoring, OWASP LLM Top 10 reports"
 readme = "README.md"
@@ -26,15 +26,15 @@ classifiers = [
 ]
 dependencies = [
     "groq>=0.9",
-    "openai>=3.24.0",
-    "typer>=0.12",
+    "openai>=3.28.0",
+    "typer>=0.27.3",
     "rich>=15.0.0",
-    "pydantic-settings>=2",
+    "pydantic-settings>=2.15.0",
     "pyyaml>=6",
     "jinja2>=3",
     "httpx>=0.28.1",
     "aiofiles>=23",
-    "fastapi>=0.142.2",
+    "fastapi>=0.143.0",
     "uvicorn[standard]>=0.30",
     "websockets>=17.1",
 ]
@@ -43,7 +43,7 @@ dependencies = [
 promptstrike = "promptstrike.cli:app"
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "pytest-asyncio>=0.23", "ruff>=0.4"]
+dev = ["pytest>=8", "pytest-asyncio>=0.23", "ruff>=0.17.0"]
 gcg = ["torch>=2.2", "transformers>=4.40"]
 
 [tool.setuptools.packages.find]
