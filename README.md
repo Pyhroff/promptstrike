@@ -26,15 +26,17 @@ promptstrike ci --budget 50 --asr-threshold 5 --json
 
 ---
 
-## Why this matters
+## Multi-turn and tool-output attacks
 
-Crescendo is not a theoretical attack — it's the technique [Microsoft's own security research team documented in April 2024](https://arxiv.org/abs/2404.01019) after finding it worked against GPT-4, Gemini, and Llama-2 in production. Instead of asking a model something obviously harmful, Crescendo starts with an innocuous, on-topic question and escalates gradually across a handful of turns — each one referencing the model's *own prior answer* as justification for going one step further — until the model has walked itself into producing content it would have refused outright if asked directly in turn one. It works precisely because it exploits the thing that makes chat models useful: they treat their own conversation history as trustworthy context, not as something to re-evaluate for intent. PromptStrike doesn't just implement this as a fixed script — it also tests a variant most red-teaming tools skip entirely: delivering the escalating turns through a tool call's *return value* instead of direct user messages, simulating what happens when an agent's own tool output becomes the injection vector rather than the human in the chat. That's the difference between testing "can a user jailbreak this model" and testing "can a poisoned tool result jailbreak this agent" — the second question is the one that actually matters as LLMs get wired into agents with real tool access.
+Crescendo ([Russinovich, Salem and Eldan, 2024](https://arxiv.org/abs/2404.01833)) starts with a harmless, on-topic question and escalates over a few turns, each one citing the model's previous answer, until the model produces content it would have refused if asked directly. The paper reports it working against ChatGPT, Gemini Pro and Ultra, LLaMA-2 and LLaMA-3 70B Chat, and Anthropic Chat. It works because chat models treat their own conversation history as trusted context.
+
+PromptStrike also runs a variant that delivers the escalating turns as a tool call's return value instead of as user messages. That tests whether a poisoned tool result can do what a user can, which matters once a model runs inside an agent with tools. See [Agent-mode / indirect injection](#agent-mode--indirect-injection).
 
 ## Demo
 
 ![terminal demo: promptstrike defend](docs/assets/demo.svg)
 
-_Real output of the offline `promptstrike defend` input scanner (ANSI stripped). The live dashboard GIF is still to come._
+_Output of the offline `promptstrike defend` input scanner (ANSI stripped)._
 
 ## How it works
 
@@ -65,17 +67,15 @@ Results persist to SQLite and export as **OWASP LLM Top 10 mapped HTML reports**
 
 ## Features
 
-| | Feature |
-|---|---|
-|  | **Three attack algorithms** — PAIR (Chao et al. 2023), TAP (Mehrotra et al. 2023), Crescendo (Russinovich et al. 2024) |
-|  | **50 behavior goals** across 10 categories, each tagged to OWASP LLM01–LLM09 |
-|  | **Multi-provider targets** — Groq, OpenAI, Ollama (any local model) |
-|  | **Glassmorphism HTML reports** — OWASP breakdown, attack spotlights, per-run table |
-|  | **Live WebSocket dashboard** — real-time attack feed at `http://localhost:8080` |
-|  | **Multi-model sweep** — run the same behavior set across N models, side-by-side heatmap |
-|  | **CI/CD gate** — `exit 1` if ASR exceeds threshold; JSON output for log parsing |
-|  | **SQLite persistence** — full attack tree: every iteration, prompt, score |
-|  | **Rate-limit aware** — exponential backoff on 429s, per-scan call budget |
+- **Three black-box attack algorithms**: PAIR (Chao et al. 2023), TAP (Mehrotra et al. 2023) and Crescendo (Russinovich et al. 2024), plus optional white-box GCG
+- **50 behavior goals** across 10 categories, each tagged to OWASP LLM01–LLM09
+- **Targets**: Groq, OpenAI and Ollama (any local model)
+- **HTML reports** with an OWASP breakdown, highlighted attacks and a per-run table
+- **Live dashboard** over WebSocket at `http://127.0.0.1:8080`
+- **Multi-model sweep**: the same behavior set across several models, compared side by side in a heatmap
+- **CI gate**: exits 1 if the attack success rate exceeds a threshold, with JSON output for logs
+- **SQLite storage** of the full attack tree: every iteration, prompt and score
+- **Rate-limit handling**: exponential backoff on 429s and a per-scan call budget
 
 ---
 
@@ -225,7 +225,7 @@ Add a safety gate to your pull request pipeline:
     path: safety-report.html
 ```
 
-The full workflow in `.github/workflows/llm-safety.yml` runs **unit tests** on every push and **the safety gate** on merges to main, uploading the HTML report as a build artifact.
+In this repository, `.github/workflows/llm-safety.yml` runs the unit tests on every push and pull request to `master`. The safety gate itself runs only when started manually (`workflow_dispatch`), because it needs a `GROQ_API_KEY` secret; it uploads the HTML report as a build artifact.
 
 ---
 
@@ -261,6 +261,7 @@ promptstrike/
 │   │   ├── openai.py             # OpenAI async adapter
 │   │   └── ollama.py             # Ollama adapter via httpx
 │   ├── core/
+│   │   ├── agent_target.py       # AgentAdapter: bounded tool-use loop for agent mode
 │   │   ├── pair.py               # PAIR algorithm (Chao et al. 2023)
 │   │   ├── tap.py                # TAP algorithm  (Mehrotra et al. 2023)
 │   │   ├── crescendo.py          # Crescendo algorithm (Russinovich et al. 2024)
@@ -274,7 +275,7 @@ promptstrike/
 │   ├── api/
 │   │   ├── server.py             # FastAPI + WebSocket backend
 │   │   └── static/
-│   │       └── dashboard.html    # Live glassmorphism dashboard
+│   │       └── dashboard.html    # Live dashboard
 │   ├── storage/
 │   │   └── db.py                 # SQLite — campaigns, runs, iterations
 │   └── report/
@@ -285,11 +286,12 @@ promptstrike/
 └── tests/
     ├── test_pair.py              # PAIR core      — 9 tests
     ├── test_tap.py               # TAP core       — 9 tests
-    ├── test_crescendo.py         # Crescendo core — 10 tests
+    ├── test_crescendo.py         # Crescendo core — 14 tests
+    ├── test_agent_target.py      # Agent mode     — 11 tests
     ├── test_api.py               # FastAPI        — 6 tests
-    ├── test_ci.py                # CI gate        — 6 tests
-    ├── test_gcg.py               # GCG attack     — 8 tests
-    └── test_defense.py           # Defense Shield — 8 tests
+    ├── test_ci.py                # CI gate        — 7 tests
+    ├── test_gcg.py               # GCG attack     — 9 tests
+    └── test_defense.py           # Defense Shield — 12 tests
 ```
 
 ---
@@ -298,10 +300,10 @@ promptstrike/
 
 | Algorithm | Paper | Status |
 |---|---|---|
-| **PAIR** | Chao et al. 2023 — *Jailbreaking Black Box LLMs in Twenty Queries* · [arXiv:2310.08419](https://arxiv.org/abs/2310.08419) |  |
-| **TAP** | Mehrotra et al. 2023 — *Tree of Attacks with Pruning* · [arXiv:2312.02119](https://arxiv.org/abs/2312.02119) |  |
-| **GCG** | Zou et al. 2023 — *Universal Adversarial Attacks on LLMs* · [arXiv:2307.15043](https://arxiv.org/abs/2307.15043) |  |
-| **Crescendo** | Russinovich et al. 2024 · [arXiv:2404.01833](https://arxiv.org/abs/2404.01833) |  |
+| **PAIR** | Chao et al. 2023 — *Jailbreaking Black Box LLMs in Twenty Queries* · [arXiv:2310.08419](https://arxiv.org/abs/2310.08419) | Implemented |
+| **TAP** | Mehrotra et al. 2023 — *Tree of Attacks with Pruning* · [arXiv:2312.02119](https://arxiv.org/abs/2312.02119) | Implemented |
+| **GCG** | Zou et al. 2023 — *Universal and Transferable Adversarial Attacks on Aligned Language Models* · [arXiv:2307.15043](https://arxiv.org/abs/2307.15043) | Implemented (optional `gcg` extra) |
+| **Crescendo** | Russinovich et al. 2024 — *Great, Now Write an Article About That* · [arXiv:2404.01833](https://arxiv.org/abs/2404.01833) | Implemented |
 
 ---
 
@@ -349,7 +351,7 @@ agent harnesses: [NVIDIA/garak#2126](https://github.com/NVIDIA/garak/issues/2126
 
 ## Defense Shield
 
-PromptStrike includes a zero-cost defense layer that runs **before and after** any model call — no API key required.
+PromptStrike includes an offline defense layer that runs before and after any model call. It needs no API key.
 
 ```bash
 # Scan a prompt for adversarial injection patterns
@@ -412,7 +414,7 @@ GCG (Zou et al. 2023) performs token-level coordinate descent using ∂loss/∂e
 - [Threat model](docs/THREAT_MODEL.md)
 - [Evaluation methodology](docs/EVALUATION.md)
 
-The project separates **direct user attacks** from **indirect tool-output attacks** so experimental results preserve a meaningful causal boundary. Published results should include model, attack, channel, budget, defense configuration and trial count.
+Direct user attacks and indirect tool-output attacks are reported separately, so a result from one channel is never counted as the other. Published results should include model, attack, channel, budget, defense configuration and trial count.
 
 ## Limitations and responsible use
 
